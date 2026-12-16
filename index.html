@@ -369,7 +369,7 @@ function header(){
   `<header><div style="display:flex;align-items:center;gap:14px">${logo(44,'h')}<div><h1>Painel de Estudos</h1><div class="sub">${(x=>x.charAt(0).toUpperCase()+x.slice(1))(new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))}</div></div></div>
   <div class="hbtns">${window.syncBadge?syncBadge():''}<button data-a="theme" title="Alternar tema claro/escuro">${S.theme==='dark'?'☀️':'🌙'}</button></div></header>
   <div class="tabs">${TABS.map(([k,l])=>`<button data-a="tab" data-k="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div>
-  <div class="sems">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-a="sem" data-n="${n}" class="${n==S.sem?'on':n<S.sem?'done':''}">${n}º</button>`).join('')}</div>
+  ${window.anosBar?anosBar():''}
   ${msg?`<div class="panel" style="padding:10px 14px">${esc(msg)}</div>`:''}`;
 }
 /* --- aba 1: anotações --- */
@@ -502,7 +502,7 @@ function vida(){
 
 function render(){
   const el=document.getElementById('app'),body=S.tab==='notas'?notas():S.tab==='estudos'?estudos():vida();
-  el.innerHTML=header()+(window.diaBlock&&S.tab==='notas'&&view==='list'?diaBlock():'')+body;
+  el.innerHTML=header()+(window.diaBlock&&S.tab==='notas'&&view==='list'?diaBlock():'')+body+(window.anoBlock&&S.tab==='notas'&&view==='list'?anoBlock():'');
   if(S.tab==='notas'&&view!=='list'&&!FSTATE[view])loadFolder(view,false).then(()=>{if(S.tab==='notas'&&view!=='list')render()});
   tUpd();
 }
@@ -593,6 +593,24 @@ function showCover(){
 sem(S.sem);save();window.__boot=0;render();showCover();
 </script>
 <script>
+/* ---- organização por ano: 2027 = 1º ano (1º e 2º semestres), 2028 = 2º ano... ---- */
+(()=>{
+  const st=document.createElement('style');
+  st.textContent=`.anos{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}.ano{display:flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 6px;box-shadow:var(--sh)}.ano.cur{border-color:var(--acc)}.anol{font-size:12px;font-weight:800;color:var(--mut);padding:0 6px;white-space:nowrap}.ano.cur .anol{color:var(--acc)}.ano button{min-width:46px;border-radius:999px;padding:5px 12px;font-weight:600}.ano button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border-color:transparent}.ano button.done{color:var(--mut)}.aprend textarea{width:100%;min-height:120px;resize:vertical;padding:10px;font:inherit;color:inherit}.aprend h2{margin:0 0 4px}`;
+  document.head.appendChild(st);
+  window.ANO0=2027;
+  window.anoDe=n=>ANO0+Math.floor((n-1)/2);
+  window.anoNum=n=>Math.floor((n-1)/2)+1;
+  window.anoLabel=y=>`${y} · ${y-ANO0+1}º ano`;
+  window.anosBar=()=>`<div class="anos">${[0,1,2,3,4].map(i=>{const y=ANO0+i,ns=[2*i+1,2*i+2];return `<div class="ano ${ns.includes(+S.sem)?'cur':''}"><span class="anol">${anoLabel(y)}</span>${ns.map(n=>`<button data-a="sem" data-n="${n}" class="${n==S.sem?'on':n<S.sem?'done':''}" title="${n}º semestre">${n}º sem</button>`).join('')}</div>`}).join('')}</div>`;
+  window.anoBlock=()=>{
+    const y=anoDe(+S.sem),v=((S.anos||{})[y])||'';
+    return `<div class="panel aprend"><h2>📘 Aprendizados de ${anoLabel(y)}</h2><div class="sub" style="margin-bottom:8px">O que ficou deste ano: conceitos que fizeram sentido, erros que não quer repetir, o que levar para o próximo ano.</div><textarea data-af="ano" data-y="${y}" placeholder="Ex.: aprendi a revisar Cálculo toda semana; Física precisa de mais exercícios...">${esc(v)}</textarea></div>`;
+  };
+  document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.af==='ano'){(S.anos||(S.anos={}))[t.dataset.y]=t.value;save()}});
+})();
+</script>
+<script>
 /* ---- painel do dia + insights da IA (aparece na tela inicial) ---- */
 (()=>{
   const st=document.createElement('style');
@@ -641,24 +659,31 @@ sem(S.sem);save();window.__boot=0;render();showCover();
 
   const sorted=()=>Object.keys(S.semesters).map(Number).sort((a,b)=>a-b);
   async function tables(){
-    const T={Temas:[['Semestre','Matéria','Professor(a)','Tema','Estudado em','Status','Dificuldade (1-5)','Prioridade','Revisões feitas','Próxima revisão','Revisão atrasada?','Flashcards','Flashcards para hoje','Passos do plano pendentes']],
+    const T={Temas:[['Ano','Semestre','Matéria','Professor(a)','Tema','Estudado em','Status','Dificuldade (1-5)','Prioridade','Revisões feitas','Próxima revisão','Revisão atrasada?','Flashcards','Flashcards para hoje','Passos do plano pendentes']],
       Agenda:[['Início','Fim','Tipo','Evento','Origem']],
-      'Notas e faltas':[['Semestre','Matéria','Aulas no semestre','Faltas','Limite (25%)','Faltas restantes','N1','N2','N3','Média','Situação']],
-      'Anotações':[['Semestre','Matéria','Tema','Tipo','Texto']],
+      'Notas e faltas':[['Ano','Semestre','Matéria','Aulas no semestre','Faltas','Limite (25%)','Faltas restantes','N1','N2','N3','Média','Situação']],
+      'Anotações':[['Ano','Semestre','Matéria','Tema','Tipo','Texto']],
       Foco:[['Data','Matéria','Minutos de foco']],
       Config:[['Item','Valor'],['Média mínima',S.cfg.min],['Peso N1',S.cfg.w1],['Peso N2',S.cfg.w2],['N3 substitui a menor nota',S.cfg.n3?'Sim':'Não'],['Semestre atual',S.sem],['Hoje no aparelho',today()],['Última sincronização',new Date().toLocaleString('pt-BR')]]};
-    for(const n of sorted()){
+    const anoL=n=>window.anoLabel?anoLabel(anoDe(n)):'';
+    const anosSet=new Set(sorted().map(n=>window.anoDe?anoDe(n):0));
+    Object.keys(S.anos||{}).forEach(y=>{if((S.anos[y]||'').trim())anosSet.add(+y)});
+    for(const y of [...anosSet].sort((a,b)=>a-b)){
+      const ap=((S.anos||{})[y]||'').trim();
+      if(ap&&window.anoLabel)T['Anotações'].push([anoLabel(y),'','','','Aprendizados do ano',ap]);
+      for(const n of sorted().filter(n=>!window.anoDe||anoDe(n)===y)){
       for(const s of S.semesters[n].subjects){
         for(const t of s.topics){
           const G=gaps(t),nx=t.studied&&t.rev<G.length?addDays(t.studied,G[t.rev]):'',cards=(t.pack&&t.pack.cards)||[],pl=(t.pack&&t.pack.plano)||[];
-          T.Temas.push([n+'º',s.name,s.prof,t.title,t.studied||'',t.status,t.dif,plabel(prio(t))[0],t.rev+' de '+G.length,nx,due(t)?'Sim':'Não',cards.length,cards.filter(c=>c.due<=today()).length,pl.filter(x=>!x.done).map(x=>x.txt).join(' | ')]);
-          if(t.pack&&t.pack.resumo)T['Anotações'].push([n+'º',s.name,t.title,'Resumo',t.pack.resumo]);
+          T.Temas.push([anoL(n),n+'º',s.name,s.prof,t.title,t.studied||'',t.status,t.dif,plabel(prio(t))[0],t.rev+' de '+G.length,nx,due(t)?'Sim':'Não',cards.length,cards.filter(c=>c.due<=today()).length,pl.filter(x=>!x.done).map(x=>x.txt).join(' | ')]);
+          if(t.pack&&t.pack.resumo)T['Anotações'].push([anoL(n),n+'º',s.name,t.title,'Resumo',t.pack.resumo]);
           let tx='';try{tx=(await fget('T'+t.id))||''}catch(_){}
-          if(tx)T['Anotações'].push([n+'º',s.name,t.title,'Texto dos arquivos Word',tx]);
+          if(tx)T['Anotações'].push([anoL(n),n+'º',s.name,t.title,'Texto dos arquivos Word',tx]);
         }
-        if(s.quick)T['Anotações'].push([n+'º',s.name,'','Anotações rápidas',s.quick]);
+        if(s.quick)T['Anotações'].push([anoL(n),n+'º',s.name,'','Anotações rápidas',s.quick]);
         const f=fl(s),g=gi(s);
-        T['Notas e faltas'].push([n+'º',s.name,s.aulas,s.faltas,f.lim,f.rest,s.n1,s.n2,s.n3,g.m!=null?Math.round(g.m*10)/10:'',g.txt]);
+        T['Notas e faltas'].push([anoL(n),n+'º',s.name,s.aulas,s.faltas,f.lim,f.rest,s.n1,s.n2,s.n3,g.m!=null?Math.round(g.m*10)/10:'',g.txt]);
+      }
       }
     }
     allEv().slice().sort((a,b)=>a.start.localeCompare(b.start)).forEach(e=>T.Agenda.push([e.start,e.end,TL[e.type]||e.type,evName(e),e.own?'Próprio':'Calendário FAE']));
