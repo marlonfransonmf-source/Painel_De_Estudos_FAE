@@ -1,0 +1,22 @@
+PAINEL DE ESTUDOS FAE - arquivos do site
+
+Envie TODOS os arquivos desta pasta juntos para o repositório do GitHub
+(Add file > Upload files > arraste tudo > Commit changes):
+
+  index.html              o painel
+  manifest.webmanifest    nome, cor e ícone do app quando instalado
+  sw.js                   faz o app abrir mesmo sem internet
+  icon-192.png            ícone do app (Android e computador)
+  icon-512.png            ícone grande
+  icon-mask.png           ícone adaptável do Android
+  apple-touch-icon.png    ícone do iPhone
+
+O Codigo.gs NÃO vai para o GitHub: ele vai no Apps Script da planilha
+"Painel de Estudos FAE" (Extensões > Apps Script).
+
+Para instalar como app:
+  iPhone: abra o link completo (com #u=...&k=...) no Safari > Compartilhar >
+          Adicionar à Tela de Início.
+  Android/computador: abra o link completo no Chrome > menu > Instalar app.
+Sempre instale a partir do link completo: o app da Tela de Início do iPhone
+guarda os dados separado do Safari e precisa da chave para achar a planilha.
